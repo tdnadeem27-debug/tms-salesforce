@@ -1,0 +1,292 @@
+<template>
+    <lightning-card title="Training &amp; Capability Command Center" icon-name="standard:people">
+        <div slot="actions">
+            <lightning-button-icon
+                icon-name="utility:refresh"
+                alternative-text="Refresh Dashboard"
+                title="Refresh Dashboard"
+                onclick={handleRefresh}>
+            </lightning-button-icon>
+        </div>
+
+        <div class="slds-p-around_medium">
+            <template if:true={isLoading}>
+                <lightning-spinner alternative-text="Loading dashboard..." size="medium"></lightning-spinner>
+            </template>
+
+            <!-- KPI Summary Strip -->
+            <div class="kpi-grid slds-m-bottom_medium">
+                <div class="kpi-card">
+                    <span class="kpi-label">Trainers / Employees</span>
+                    <span class="kpi-value">{stats.totalTrainers} / {stats.totalEmployees}</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Programs (On / Up / Done)</span>
+                    <span class="kpi-value">{stats.ongoingPrograms} / {stats.upcomingPrograms} / {stats.completedPrograms}</span>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">3 Mocks Cleared / Enrolled</span>
+                    <span class="kpi-value">{stats.totalMocksCleared} / {stats.totalEnrolledCandidates}</span>
+                </div>
+                <div class="kpi-card kpi-highlight">
+                    <span class="kpi-label">Vouchers Issued</span>
+                    <span class="kpi-value">{stats.totalVouchersIssued}</span>
+                </div>
+                <div class="kpi-card kpi-cert">
+                    <span class="kpi-label">Global Certs (PD1 | BA | Agentforce)</span>
+                    <span class="kpi-value">{stats.totalPD1Certified} | {stats.totalBACertified} | {stats.totalAgentforceCertified}</span>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="slds-grid slds-wrap slds-gutters slds-m-bottom_medium">
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                    <lightning-input
+                        type="search"
+                        label="Search Trainer, Employee, Skill, or Program"
+                        value={searchTerm}
+                        onchange={handleSearchChange}>
+                    </lightning-input>
+                </div>
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                    <lightning-combobox
+                        label="Resource Type"
+                        value={resourceTypeFilter}
+                        options={resourceTypeOptions}
+                        onchange={handleResourceTypeChange}>
+                    </lightning-combobox>
+                </div>
+                <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                    <lightning-combobox
+                        label="Program Status"
+                        value={programStatusFilter}
+                        options={programStatusOptions}
+                        onchange={handleProgramStatusChange}>
+                    </lightning-combobox>
+                </div>
+            </div>
+
+            <!-- Main Tabs -->
+            <lightning-tabset variant="scoped">
+                <!-- TAB 1: Trainers & Employees -->
+                <lightning-tab label="Trainers &amp; Employees Capabilities">
+                    <template if:true={hasFilteredResources}>
+                        <div class="resource-grid">
+                            <template for:each={filteredResources} for:item="res">
+                                <div key={res.trainerId} class="resource-card slds-box">
+                                    <div class="slds-grid slds-grid_align-spread slds-m-bottom_x-small">
+                                        <div>
+                                            <h3 class="slds-text-heading_small">{res.fullName}</h3>
+                                            <p class="slds-text-body_small slds-text-color_weak">
+                                                {res.designation} &bull; {res.department}
+                                            </p>
+                                        </div>
+                                        <lightning-badge label={res.resourceType}></lightning-badge>
+                                    </div>
+
+                                    <div class="slds-m-bottom_x-small">
+                                        <span class="meta-pill">Availability: {res.currentAvailabilityPercent}% ({res.currentAvailabilityStatus})</span>
+                                        <span class="meta-pill">Exp: {res.experienceYears} yrs</span>
+                                    </div>
+
+                                    <div class="slds-m-bottom_x-small">
+                                        <p class="section-mini-title">Skills ({res.skills.length})</p>
+                                        <div class="pill-wrap">
+                                            <template for:each={res.skills} for:item="sk">
+                                                <span key={sk.skillId} class="skill-pill">
+                                                    {sk.name} ({sk.proficiency})
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <div class="slds-m-bottom_small">
+                                        <p class="section-mini-title">Certifications ({res.certifications.length})</p>
+                                        <div class="pill-wrap">
+                                            <template for:each={res.certifications} for:item="cert">
+                                                <span key={cert.certificationId} class="cert-pill">
+                                                    {cert.name} &bull; {cert.status}
+                                                </span>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <lightning-button
+                                        label="View Full Profile &amp; Sessions"
+                                        variant="neutral"
+                                        data-id={res.trainerId}
+                                        onclick={handleViewTrainerDetail}>
+                                    </lightning-button>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <template if:false={hasFilteredResources}>
+                        <p class="slds-text-color_weak slds-p-around_medium">No trainers or employees match the current filters.</p>
+                    </template>
+                </lightning-tab>
+
+                <!-- TAB 2: Programs, Phases, Mock Tests & Global Certifications -->
+                <lightning-tab label="Programs, Phases &amp; Certifications">
+                    <template if:true={hasFilteredPrograms}>
+                        <template for:each={filteredPrograms} for:item="prog">
+                            <div key={prog.programId} class="program-card slds-box slds-m-bottom_medium">
+                                <div class="slds-grid slds-grid_align-spread slds-wrap slds-m-bottom_small">
+                                    <div>
+                                        <h3 class="slds-text-heading_small">
+                                            {prog.programName} ({prog.programCode})
+                                        </h3>
+                                        <p class="slds-text-body_small slds-text-color_weak">
+                                            Client: {prog.clientName} &bull; Track: {prog.technologyTrack} &bull; Lead: {prog.leadTrainerName}
+                                        </p>
+                                    </div>
+                                    <div class="slds-grid slds-gutters_x-small">
+                                        <lightning-badge label={prog.status}></lightning-badge>
+                                        <lightning-button
+                                            label="Candidates &amp; Mock Tests"
+                                            variant="brand-outline"
+                                            data-id={prog.programId}
+                                            data-name={prog.programName}
+                                            onclick={handleViewEnrollments}>
+                                        </lightning-button>
+                                    </div>
+                                </div>
+
+                                <!-- Program Outcome Metrics -->
+                                <div class="program-metrics slds-m-bottom_small">
+                                    <span class="meta-pill">Enrolled: {prog.totalEnrolled}</span>
+                                    <span class="meta-pill">All 3 Mocks Cleared: {prog.mocksCleared}</span>
+                                    <span class="meta-pill highlight-pill">Vouchers Issued: {prog.vouchersIssued}</span>
+                                    <span class="meta-pill cert-pill">PD1: {prog.pd1Certified}</span>
+                                    <span class="meta-pill cert-pill">BA: {prog.baCertified}</span>
+                                    <span class="meta-pill cert-pill">Agentforce: {prog.agentforceCertified}</span>
+                                </div>
+
+                                <!-- Program Phases Timeline -->
+                                <p class="section-mini-title slds-m-bottom_x-small">Program Phases &amp; Trainer Handoffs</p>
+                                <div class="phase-grid">
+                                    <template for:each={prog.phases} for:item="ph">
+                                        <div key={ph.phaseId} class="phase-step">
+                                            <div class="phase-header">
+                                                <strong>{ph.sequenceOrder}. {ph.phaseType}</strong>
+                                                <span class="phase-status-tag">{ph.phaseStatus}</span>
+                                            </div>
+                                            <p class="slds-text-body_small">Trainer: {ph.assignedTrainerName}</p>
+                                            <p class="slds-text-body_small">Assignment: {ph.assignmentStatus}</p>
+                                            <template if:true={ph.relievedDate}>
+                                                <p class="slds-text-body_small slds-text-color_weak">Relieved: {ph.relievedDate}</p>
+                                            </template>
+                                            <div class="slds-m-top_x-small">
+                                                <lightning-button
+                                                    label="Update / Relieve"
+                                                    variant="base"
+                                                    data-phaseid={ph.phaseId}
+                                                    data-trainerid={ph.assignedTrainerId}
+                                                    data-status={ph.assignmentStatus}
+                                                    onclick={handleOpenPhaseModal}>
+                                                </lightning-button>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+                    </template>
+                    <template if:false={hasFilteredPrograms}>
+                        <p class="slds-text-color_weak slds-p-around_medium">No programs match the current filters.</p>
+                    </template>
+                </lightning-tab>
+            </lightning-tabset>
+        </div>
+    </lightning-card>
+
+    <!-- Modal 1: Phase Trainer Handoff / Relief -->
+    <template if:true={showPhaseModal}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 class="slds-text-heading_medium">Update Phase Trainer Assignment</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <lightning-combobox
+                        label="Assign Trainer / Mentor"
+                        value={selectedPhaseTrainerId}
+                        options={trainerPicklistOptions}
+                        onchange={handlePhaseTrainerChange}>
+                    </lightning-combobox>
+                    <lightning-combobox
+                        class="slds-m-top_small"
+                        label="Assignment Status"
+                        value={selectedPhaseStatus}
+                        options={assignmentStatusOptions}
+                        onchange={handlePhaseStatusChange}>
+                    </lightning-combobox>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={handleCloseModals}></lightning-button>
+                    <lightning-button label="Save Assignment" variant="brand" onclick={handleSavePhaseAssignment} class="slds-m-left_x-small"></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- Modal 2: Program Enrollments & 3 Mock Tests -->
+    <template if:true={showEnrollmentModal}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_large">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 class="slds-text-heading_medium">Candidates &amp; Mock Tests &mdash; {selectedProgramName}</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <lightning-datatable
+                        key-field="Id"
+                        data={enrollments}
+                        columns={enrollmentColumns}
+                        hide-checkbox-column>
+                    </lightning-datatable>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Close" variant="brand" onclick={handleCloseModals}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+
+    <!-- Modal 3: Trainer / Employee Detail -->
+    <template if:true={showTrainerModal}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open slds-modal_medium">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <h2 class="slds-text-heading_medium">{selectedTrainerDetail.trainerCard.fullName}</h2>
+                </header>
+                <div class="slds-modal__content slds-p-around_medium">
+                    <p class="slds-m-bottom_small">
+                        <strong>Role:</strong> {selectedTrainerDetail.trainerCard.designation} ({selectedTrainerDetail.trainerCard.resourceType})
+                    </p>
+                    <p class="slds-m-bottom_small">
+                        <strong>Assigned Programs ({selectedTrainerDetail.programs.length})</strong>
+                    </p>
+                    <ul class="slds-list_dotted slds-m-bottom_medium">
+                        <template for:each={selectedTrainerDetail.programs} for:item="tp">
+                            <li key={tp.programId}>{tp.programName} &mdash; {tp.status} ({tp.technologyTrack})</li>
+                        </template>
+                    </ul>
+                    <p class="slds-m-bottom_small">
+                        <strong>Recent / Planned Sessions ({selectedTrainerDetail.recentSessions.length})</strong>
+                    </p>
+                    <ul class="slds-list_dotted">
+                        <template for:each={selectedTrainerDetail.recentSessions} for:item="sess">
+                            <li key={sess.Id}>{sess.Session_Date__c}: {sess.Topic__c} ({sess.Session_Type__c} &bull; {sess.Session_Status__c})</li>
+                        </template>
+                    </ul>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Close" variant="brand" onclick={handleCloseModals}></lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>

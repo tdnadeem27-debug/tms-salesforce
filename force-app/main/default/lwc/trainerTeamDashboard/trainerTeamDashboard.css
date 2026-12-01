@@ -1,0 +1,113 @@
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 0.75rem;
+}
+
+.kpi-card {
+    background: #f3f6f9;
+    border: 1px solid #d8dde6;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.kpi-highlight {
+    background: #eef4ff;
+    border-color: #0176d3;
+}
+
+.kpi-cert {
+    background: #eefaf3;
+    border-color: #2e844a;
+}
+
+.kpi-label {
+    font-size: 0.75rem;
+    color: #5c6a79;
+    font-weight: 600;
+}
+
+.kpi-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #181818;
+    margin-top: 0.25rem;
+}
+
+.resource-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 1rem;
+}
+
+.resource-card,
+.program-card {
+    background: #ffffff;
+    border-radius: 0.5rem;
+}
+
+.section-mini-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #444444;
+    margin-bottom: 0.25rem;
+}
+
+.pill-wrap,
+.program-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.meta-pill,
+.skill-pill,
+.cert-pill {
+    font-size: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 1rem;
+    background: #f3f3f3;
+    border: 1px solid #dddbda;
+}
+
+.highlight-pill {
+    background: #eef4ff;
+    border-color: #0176d3;
+    font-weight: 600;
+}
+
+.cert-pill {
+    background: #eefaf3;
+    border-color: #2e844a;
+}
+
+.phase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0.65rem;
+}
+
+.phase-step {
+    background: #fafaf9;
+    border: 1px solid #e5e5e5;
+    border-left: 3px solid #0176d3;
+    border-radius: 0.35rem;
+    padding: 0.6rem;
+}
+
+.phase-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.phase-status-tag {
+    font-size: 0.7rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.25rem;
+    background: #e5e5e5;
+}
